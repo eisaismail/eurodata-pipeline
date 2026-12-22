@@ -1,0 +1,27 @@
+name: ECB invoice cost report
+on:
+  schedule:
+    - cron: '37 17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: ecb-invoice-report
+jobs:
+  publish:
+    if: github.repository == 'eisaismail/eurodata-pipeline' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and refresh
+        run: |
+          python3 -m unittest discover -s tools/ecb_invoice -p 'test_fx.py'
+          python3 tools/ecb_invoice/fx.py
+      - name: Publish changed report only
+        run: |
+          git add -- reports/fx-cost.md
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh ECB invoice cost comparison' -- reports/fx-cost.md
+          git push origin HEAD:main
