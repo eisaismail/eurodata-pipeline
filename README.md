@@ -1,8 +1,8 @@
 # EuroData Pipeline
 
-This project downloads exchange rates from the European Central Bank, stores them in a database and makes them available through an API. It also plots daily changes and flags days that look unusual.
+The pipeline stores daily European Central Bank exchange rates, serves them through FastAPI and flags unusual moves.
 
-If the euro usually moves a little against the dollar but suddenly moves much more, the chart can mark that day for a closer look. A flag does not mean the rate is wrong.
+For a concrete example, [the invoice report](tools/ecb_invoice/fx.py) converts £10,000 and US$10,000 into euros and compares each cost with one and twenty publications earlier. Run `python tools/ecb_invoice/fx.py` from the repository root or use the **ECB invoice cost report** workflow to download the Markdown file. Reference rates exclude bank fees and spreads.
 
 ## API interface
 
