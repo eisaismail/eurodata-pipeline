@@ -1,0 +1,17 @@
+name: ECB invoice cost report
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tools/ecb_invoice -p 'test_fx.py'
+      - run: python3 tools/ecb_invoice/fx.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: invoice-cost
+          path: reports/fx-cost.md
+          if-no-files-found: error
