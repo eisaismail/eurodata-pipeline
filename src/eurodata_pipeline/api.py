@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from .db import create_tables, get_db
 from .models import ExchangeRate
 
+db_dependency = Depends(get_db)
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -17,7 +19,7 @@ async def lifespan(_: FastAPI):
     yield
 
 app = FastAPI(title="EuroData API", version="1.0.0",
-              description="A small data platform for genuine ECB daily exchange-rate observations.",
+              description="Daily exchange rates published by the European Central Bank.",
               lifespan=lifespan)
 
 
@@ -37,7 +39,7 @@ class HealthOut(BaseModel):
 
 
 @app.get("/health", response_model=HealthOut, tags=["operations"])
-def health(db: Session = Depends(get_db)) -> HealthOut:
+def health(db: Session = db_dependency) -> HealthOut:
     try:
         db.execute(select(func.count()).select_from(ExchangeRate)).scalar_one()
     except Exception as exc:
@@ -52,7 +54,7 @@ def list_rates(
     end_date: date | None = None,
     limit: int = Query(default=100, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
+    db: Session = db_dependency,
 ) -> list[ExchangeRate]:
     if start_date and end_date and start_date > end_date:
         raise HTTPException(status_code=422, detail="start_date must be on or before end_date")
@@ -68,7 +70,7 @@ def list_rates(
 
 
 @app.get("/v1/rates/latest", response_model=list[RateOut], tags=["exchange rates"])
-def latest_rates(db: Session = Depends(get_db)) -> list[ExchangeRate]:
+def latest_rates(db: Session = db_dependency) -> list[ExchangeRate]:
     latest_dates = select(ExchangeRate.currency, func.max(ExchangeRate.observation_date).label("latest_date")).group_by(ExchangeRate.currency).subquery()
     stmt = select(ExchangeRate).join(latest_dates, (ExchangeRate.currency == latest_dates.c.currency) &
                                      (ExchangeRate.observation_date == latest_dates.c.latest_date)).order_by(ExchangeRate.currency)
@@ -76,7 +78,7 @@ def latest_rates(db: Session = Depends(get_db)) -> list[ExchangeRate]:
 
 
 @app.get("/v1/summary", tags=["analytics"])
-def summary(db: Session = Depends(get_db)) -> dict:
+def summary(db: Session = db_dependency) -> dict:
     total = db.scalar(select(func.count()).select_from(ExchangeRate)) or 0
     currencies = list(db.scalars(select(ExchangeRate.currency).distinct().order_by(ExchangeRate.currency)).all())
     first = db.scalar(select(func.min(ExchangeRate.observation_date)))
