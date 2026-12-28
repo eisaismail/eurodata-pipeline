@@ -91,8 +91,9 @@ def write_report(frame, destination, source_path):
     metadata["package_versions"] = {name: version(name) for name in
                                     ("pandas", "numpy", "scikit-learn", "matplotlib")}
     (destination / "method.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    fig, axes = plt.subplots(4, 1, figsize=(12, 10), sharex=True)
-    for ax, (currency, group) in zip(axes, scored.groupby("currency")):
+    groups = scored.groupby("currency")
+    fig, axes = plt.subplots(groups.ngroups, 1, figsize=(12, 10), sharex=True, squeeze=False)
+    for ax, (currency, group) in zip(axes[:, 0], groups, strict=True):
         ax.plot(group.observation_date, group.daily_change_pct, color="#aab4c0", lw=.7)
         for mask, label, color in [
             (group.baseline_flag & ~group.ml_flag, "Statistical rule only", "#dc8b13"),
@@ -102,7 +103,7 @@ def write_report(frame, destination, source_path):
                        s=18, label=label, color=color, zorder=3)
         ax.set_ylabel(f"{currency}\nchange (%)")
         ax.grid(alpha=.2)
-    axes[0].legend(loc="upper right", ncol=3, fontsize=8)
+    axes[0, 0].legend(loc="upper right", ncol=3, fontsize=8)
     fig.suptitle("Unusual daily ECB reference-rate changes: held-out dates from 2024")
     fig.text(.5, .01, "Flags indicate unusual observations, not confirmed errors or trading advice.",
              ha="center", fontsize=9)
